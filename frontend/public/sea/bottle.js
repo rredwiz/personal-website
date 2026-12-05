@@ -138,7 +138,7 @@
         remember.set("bottle", "sent");
         window.SEA.bottle.leave();
         words.value = "";
-        thanks.textContent = "off it goes. thanks for stopping by.";
+        thanks.textContent = "thanks for staying!";
         thanks.style.left = `${Math.max(280, Math.min(innerWidth - 320, at.x - 150))}px`;
         thanks.style.top = `${at.y + 40}px`;
         setTimeout(() => thanks.classList.add("on"), 400);

@@ -101,6 +101,12 @@
         else context.resume().then(ring, () => {});
     }
 
+    // Starting the audio takes long enough to be felt, so it is done as a button goes
+    // down, before the click has set anything moving.
+    document.addEventListener("pointerdown", (e) => {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (Context && !context && e.pointerType === "mouse" && e.target.closest?.("button, a[href]")) setUp(Context);
+    }, { capture: true });
     document.addEventListener("click", (e) => {
         if (e.target.closest?.("button, a[href]")) play();
     }, { capture: true });

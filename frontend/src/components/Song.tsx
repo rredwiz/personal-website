@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePolling } from "@/hooks/usePolling";
 import { fetchRecentTrack, songLink } from "@/lib/api";
+import { peekProps } from "@/lib/peek";
 import type { RecentTrack } from "@/types";
 
 /** How often to ask the backend what is playing, while the tab is visible. */
@@ -102,6 +103,12 @@ export default function Song() {
                         href={songLink(track)}
                         target="_blank"
                         rel="noopener noreferrer"
+                        {...peekProps({
+                            title: track.songname,
+                            note: `by ${track.artist}`,
+                            image: track.image,
+                            square: true,
+                        })}
                     >
                         {track.songname}
                     </a>{" "}

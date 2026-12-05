@@ -64,13 +64,17 @@ export async function getMonkeytypeData(): Promise<TypingScore | null> {
 
 export function parseRecentTrack(data: unknown): RecentTrack | null {
     if (!isRecord(data)) return null;
-    const { songname, artist, currentlylistening, url } = data;
+    const { songname, artist, currentlylistening, url, image } = data;
     if (typeof songname !== "string" || typeof artist !== "string") return null;
     return {
         songname,
         artist,
         currentlylistening: currentlylistening === true,
         ...(typeof url === "string" && url ? { url } : {}),
+        // only ever a picture from Spotify, whatever the reply says
+        ...(typeof image === "string" && image.startsWith("https://i.scdn.co/")
+            ? { image }
+            : {}),
     };
 }
 

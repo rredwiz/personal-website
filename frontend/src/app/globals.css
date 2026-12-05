@@ -252,8 +252,7 @@ html.intro .item {
 .thanks {
     position: fixed;
     z-index: 4;
-    padding: 8px 14px;
-    background: var(--bg);
+    padding: 14px 20px;
     opacity: 0;
     transition: opacity 0.4s steps(6, end);
     pointer-events: none;
@@ -261,10 +260,15 @@ html.intro .item {
 .thanks.on {
     opacity: 1;
 }
-.no-sea .note {
+/* the sea clears behind the note and the thank-you; without a sea they need paper */
+.no-sea .note,
+.no-sea .thanks {
     background: var(--bg);
 }
 @media (max-width: 760px) {
+    .thanks {
+        background: var(--bg); /* no clearings on phones */
+    }
     .note {
         left: 16px !important;
         right: 16px;
@@ -408,16 +412,77 @@ html.intro .item {
     display: inline;
     font-weight: inherit;
 }
-.item.open .history li {
-    animation: surface 0.5s steps(5, end) 0.45s backwards;
+
+/* ---- the card over a pointed-at link: a patch of ink, the other way round from the
+   page, with a loose dithered edge like the water's clearings (lib/ink.ts) ---- */
+.peek {
+    --bg: #000;
+    --ink: #fff;
+    --soft: #b0b0b0;
+    position: fixed;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    isolation: isolate; /* so the ink sits behind the card's words, nothing else's */
+    width: 270px;
+    padding: 16px 18px; /* clear of the ink's thinning edge and round corners */
+    color: var(--ink);
+    text-decoration: none;
+    animation: surface 0.2s steps(4, end);
 }
-.item.open .history li + li {
-    animation-delay: 0.75s;
+:root[data-theme="dark"] .peek {
+    --bg: #fff;
+    --ink: #000;
+    --soft: #555;
+}
+.peek canvas {
+    position: absolute;
+    z-index: -1;
+    image-rendering: pixelated;
+}
+/* while it is up, the section's other words step back */
+.sheet.peeking,
+.sheet.peeking :is(.soft, .label, li span, time, dt, button, a:not(.peeked)) {
+    color: color-mix(in srgb, var(--ink) 10%, var(--bg));
+    text-decoration-color: transparent;
+}
+.sheet.peeking .mixer,
+.sheet.peeking .history li::before,
+.sheet.peeking .history::before {
+    opacity: 0.1;
+}
+.sheet.peeking a.peeked {
+    color: var(--ink);
+}
+.peek img {
+    display: block;
+    flex-shrink: 0;
+    width: 100%;
+    border-radius: 18px;
+    aspect-ratio: 16 / 9;
+    margin-bottom: 8px;
+    object-fit: cover;
+    filter: grayscale(1);
+}
+.peek.square img {
+    width: 140px;
+    aspect-ratio: 1;
+}
+.peek span {
+    display: block;
+    line-height: 1.5;
+}
+.peek-title {
+    font-weight: 500;
+}
+.peek-note,
+.peek-site {
+    color: var(--soft);
+    font-size: 12px;
 }
 @keyframes surface {
     from {
         opacity: 0;
-        transform: translateY(6px);
     }
 }
 

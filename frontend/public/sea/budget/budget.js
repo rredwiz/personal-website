@@ -160,7 +160,7 @@
         }
 
         /* ============================================================ clearings behind text */
-        const patches = [".item.open .sheet", ".note.open", ".accel"].map((find) => ({ find, open: 0, box: [0, 0, 0, 0] }));
+        const patches = [".item.open .sheet", ".note.open", ".thanks.on", ".accel"].map((find) => ({ find, open: 0, box: [0, 0, 0, 0] }));
         let halo = 0;
         function follow(dt) {
             for (const patch of patches) {
@@ -457,7 +457,7 @@
         }).observe(nav);
         if (!running) {
             watch = new MutationObserver(redraw);
-            for (const part of [nav, document.querySelector(".note")]) watch.observe(part, { subtree: true, attributes: true, attributeFilter: ["class"] });
+            for (const part of [nav, document.querySelector(".note"), document.querySelector(".thanks")]) watch.observe(part, { subtree: true, attributes: true, attributeFilter: ["class"] });
         }
 
         const began = performance.now();
