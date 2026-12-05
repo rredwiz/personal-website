@@ -1,83 +1,99 @@
+"""Typing stats (recent average and personal best), via the Monkeytype API.
+
+Which tests count is decided in ``monkeytype_rules``. The average is over the
+newest ``AVERAGE_OVER`` of them.
+"""
+
+from __future__ import annotations
+
+import logging
 import os
-import requests
 import time
+from typing import Optional
 
-APE_KEY = os.environ.get("APE_KEY")
+from src.apis.monkeytype_rules import (
+    AVERAGE_OVER,
+    PERSONAL_BESTS_URL,
+    RESULTS_LIMIT,
+    RESULTS_URL,
+    TARGET_LANGUAGES,
+    TARGET_MODE,
+    TARGET_MODE2,
+    average_wpm,
+    best_wpm,
+    matching_wpms,
+    mean,
+)
+from src.cache import TTLCache
+from src.http_client import fetch_json
 
-avg_wpm_url = "https://api.monkeytype.com/results"
-best_wpm_url = "https://api.monkeytype.com/users/personalBests"
-header = {"Authorization": f"ApeKey {APE_KEY}"}
-avg_wpm_params = {"limit": "100"}
-best_wpm_params = {"mode": "time"}
+logger = logging.getLogger(__name__)
 
-# cached json to save rate limiting requests
-cached_json = None
-last_cached = 0
+# ApeKeys are tightly rate limited on /results.
+CACHE_TTL_SECONDS = 3 * 3600
+# After a failed refresh, keep showing the last numbers for this long before retrying.
+RETRY_AFTER_SECONDS = 10 * 60
 
-def get_monkeytype_scores_info():
-    global cached_json
-    global last_cached
-
-    time_since_last_cached = time.time() - last_cached
-    if cached_json is not None and time_since_last_cached < 3600:
-        print("returning cached json")
-        return cached_json
-
-    print("getting new uncached scores")
-    avg_wpm = get_recent_100_scores_avg()
-    best_wpm = get_best_score()
-    cached_json = {"averagewpm": avg_wpm, "bestwpm": best_wpm}
-
-    last_cached = time.time()
-    return cached_json
-
-
-def get_best_score():
-    response = requests.get(best_wpm_url, headers=header, params=best_wpm_params)
-    if response.status_code == 200:
-        data = response.json()
-        print("best score was:", filter_best_score(data))
-        return filter_best_score(data)
-    print(
-        "something went wrong fetching best score",
-        response.status_code,
-        response.content,
-    )
+_cache: TTLCache[dict] = TTLCache(CACHE_TTL_SECONDS)
+_last_good: Optional[dict] = None
+_retry_at = 0.0
 
 
-def get_recent_100_scores_avg():
-    response = requests.get(avg_wpm_url, headers=header, params=avg_wpm_params)
-    if response.status_code == 200:
-        data = response.json()
-        print("average wpm was:", filter_avg_scores(data))
-        return filter_avg_scores(data)
-    print("failed to fetch", response.status_code, response.content)
+def get_monkeytype_scores_info() -> Optional[dict]:
+    """``averagewpm``, ``bestwpm``, plus how many tests the average covers.
+
+    An outage or a rate limit serves the last numbers that worked instead of
+    blanking the card.
+    """
+    global _last_good, _retry_at
+
+    cached = _cache.get()
+    if cached is not None:
+        return cached
+    if _last_good is not None and time.monotonic() < _retry_at:
+        return _last_good
+
+    data = _cache.get_or_fetch(_fetch_scores)
+    if data is not None:
+        _last_good = data
+        return data
+    _retry_at = time.monotonic() + RETRY_AFTER_SECONDS
+    return _last_good
 
 
-def filter_avg_scores(data):
-    wpm = 0
-    count = 0
-    for test in data.get("data"):
-        if (
-            test.get("language") == "english_1k"
-            or test.get("language") == "english"
-            and test.get("mode") == "time"
-            and test.get("mode2") == 15
-        ):
-            wpm += test.get("wpm")
-            count += 1
-    if count == 0:
-        print("count was 0 in filter_scores, therefore averagewpm is 0.0")
-        return 0.0
-    avg_wpm = wpm / count
-    avg_wpm = round(avg_wpm, 1)
-    return avg_wpm
+def reset_state() -> None:
+    """Forget cached numbers (for tests)."""
+    global _last_good, _retry_at
+    _cache.clear()
+    _last_good = None
+    _retry_at = 0.0
 
 
-def filter_best_score(data):
-    all_best_scores_15_seconds = data.get("data").get("15")
-    for mode in all_best_scores_15_seconds:
-        if mode.get("language") == "english":
-            best_score_english = mode.get("wpm")
-            return best_score_english
-    print("something went wrong filtering")
+def _fetch_scores() -> Optional[dict]:
+    ape_key = os.environ.get("APE_KEY")
+    if not ape_key:
+        logger.error("APE_KEY is not set; cannot fetch Monkeytype stats")
+        return None
+
+    headers = {"Authorization": f"ApeKey {ape_key}"}
+    results = fetch_json(RESULTS_URL, headers=headers, params={"limit": str(RESULTS_LIMIT)})
+    bests = fetch_json(PERSONAL_BESTS_URL, headers=headers, params={"mode": TARGET_MODE})
+    if results is None or bests is None:
+        return None
+
+    wpms = matching_wpms(results)
+    best = best_wpm(bests)
+    if best is None or not wpms:
+        logger.warning(
+            "no %s-second results or personal best for %s", TARGET_MODE2, sorted(TARGET_LANGUAGES)
+        )
+        return None
+
+    return {
+        "averagewpm": mean(wpms[:AVERAGE_OVER]),
+        "bestwpm": best,
+        "tests": len(wpms[:AVERAGE_OVER]),
+        "average10": mean(wpms[:10]),
+    }
+
+__all__ = ["average_wpm", "best_wpm", "get_monkeytype_scores_info", "matching_wpms", "reset_state"]
