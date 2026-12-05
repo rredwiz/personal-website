@@ -427,10 +427,14 @@
             }
         }
         const running = !still;
+        let watch = null; // for a still picture: draws again when the words change
         function redraw() {
             if (!running) {
                 advance(0);
                 draw();
+                // drawing can tell turn.js where the wave is, and that changes classes on
+                // the words. Those are no reason to draw again: it would never stop.
+                watch?.takeRecords();
             }
         }
 
@@ -452,7 +456,7 @@
             redraw();
         }).observe(nav);
         if (!running) {
-            const watch = new MutationObserver(redraw);
+            watch = new MutationObserver(redraw);
             for (const part of [nav, document.querySelector(".note")]) watch.observe(part, { subtree: true, attributes: true, attributeFilter: ["class"] });
         }
 
