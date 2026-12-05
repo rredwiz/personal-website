@@ -75,7 +75,8 @@ export default function Peek() {
             if (link && focusedByKeyboard(link)) open(link, 0);
         };
         const blur = (event: FocusEvent) => {
-            if (linkFrom(event.target)) close();
+            // pressing on the card takes focus off the link: it has to survive that
+            if (linkFrom(event.target) && !inCard(event.relatedTarget)) close();
         };
         const press = (event: Event) => {
             if (!inCard(event.target)) close();

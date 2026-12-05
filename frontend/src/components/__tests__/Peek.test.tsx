@@ -98,6 +98,17 @@ describe("Peek", () => {
         expect(card()).toBeNull();
     });
 
+    it("survives focus moving from its link onto it, so it can be clicked", () => {
+        render(<Page />);
+        pointer("pointerover", dal());
+        wait(SHOW_AFTER_MS);
+
+        fireEvent.focusOut(dal(), { relatedTarget: card() });
+        expect(card()).not.toBeNull();
+        fireEvent.focusOut(dal(), { relatedTarget: document.body });
+        expect(card()).toBeNull();
+    });
+
     it("goes away on Escape", () => {
         render(<Page />);
         pointer("pointerover", dal());
