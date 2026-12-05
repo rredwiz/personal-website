@@ -417,7 +417,9 @@ html.intro .item {
 .peek {
     position: fixed;
     z-index: 6;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end; /* its words sit by the link */
     width: 260px;
     padding: 12px;
     background: var(--bg);
@@ -426,26 +428,20 @@ html.intro .item {
     border-style: solid;
     border-width: 0;
     border-image-slice: 16;
-    border-image-width: 16px;
-    border-image-outset: 16px;
+    /* no soft edge on the side that meets the link: it would fade the words there */
+    border-image-width: 16px 16px 0;
+    border-image-outset: 16px 16px 0;
     border-image-repeat: repeat;
     animation: surface 0.16s steps(4, end);
 }
-/* an unseen bridge over the room between link and card, so the pointer can cross it */
-.peek::after {
-    content: "";
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: 18px;
-}
-.peek.below::after {
-    top: auto;
-    bottom: 100%;
+.peek.below {
+    justify-content: flex-start;
+    border-image-width: 0 16px 16px;
+    border-image-outset: 0 16px 16px;
 }
 .peek img {
     display: block;
+    flex-shrink: 0;
     width: 100%;
     aspect-ratio: 16 / 9;
     margin-bottom: 8px;

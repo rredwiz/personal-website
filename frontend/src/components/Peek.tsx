@@ -11,8 +11,6 @@ import {
 export const SHOW_AFTER_MS = 120;
 /** Long enough to get the pointer from the link onto the card. */
 export const HIDE_AFTER_MS = 250;
-// room between link and card: the card's soft edge reaches 16px past it
-const GAP = 18;
 
 type Card = Details & { href: string; link: HTMLElement };
 
@@ -107,28 +105,38 @@ export default function Peek() {
         };
     }, []);
 
-    // above the link if there is room, else below. Inside a section it is as wide as
-    // the text and lined up with it, so no ends of words stick out at its sides.
+    // Above the link if there is room, else below, and as wide as the section's text.
+    // It ends exactly where the link's line begins and reaches past everything on that
+    // side of it, so the words around are either covered whole or left alone: the soft
+    // edge never falls on them.
     useLayoutEffect(() => {
         const element = box.current;
         if (!card || !element) return;
-        const link = card.link.getBoundingClientRect();
+        const lines = card.link.getClientRects(); // a link can wrap onto two lines
+        const first = lines[0] ?? card.link.getBoundingClientRect();
+        const last = lines[lines.length - 1] ?? first;
         const column = card.link.closest(".sheet")?.getBoundingClientRect();
         // (the section's text sits 18px in; the card's own, 12px)
         element.style.width = column?.width ? `${column.width - 12}px` : "";
-        const width = element.offsetWidth;
-        const height = element.offsetHeight;
-        const wanted = column?.width
-            ? column.left + 6
-            : link.left + link.width / 2 - width / 2;
+        element.classList.remove("below");
+        element.style.minHeight = column?.width
+            ? `${Math.max(0, first.top - column.top)}px`
+            : "";
+        let top = first.top - element.offsetHeight;
+        if (top < 16) {
+            element.classList.add("below");
+            element.style.minHeight = column?.width
+                ? `${Math.max(0, column.bottom - last.bottom)}px`
+                : "";
+            top = last.bottom;
+        }
+        const wanted = column?.width ? column.left + 6 : first.left;
         const left = Math.min(
-            window.innerWidth - width - 16,
+            window.innerWidth - element.offsetWidth - 16,
             Math.max(16, wanted),
         );
-        const above = link.top - height - GAP;
-        element.classList.toggle("below", above < 16);
-        element.style.left = `${Math.round(left)}px`;
-        element.style.top = `${Math.round(above >= 16 ? above : link.bottom + GAP)}px`;
+        element.style.left = `${left}px`;
+        element.style.top = `${top}px`;
         const dark = document.documentElement.dataset.theme === "dark";
         element.style.borderImageSource = pixelEdge(dark ? "#000" : "#fff");
     }, [card]);
