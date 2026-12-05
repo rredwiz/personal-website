@@ -408,18 +408,6 @@ html.intro .item {
     display: inline;
     font-weight: inherit;
 }
-.item.open .history li {
-    animation: surface 0.5s steps(5, end) 0.45s backwards;
-}
-.item.open .history li + li {
-    animation-delay: 0.75s;
-}
-@keyframes surface {
-    from {
-        opacity: 0;
-        transform: translateY(6px);
-    }
-}
 
 /* ---- race me ---- */
 .word {
