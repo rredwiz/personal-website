@@ -1,14 +1,35 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { BEFORE_PAINT } from "@/lib/theme";
 import "./globals.css";
-import Background from "@/components/background/Background";
-import WarningElement from "@/components/WarningElement";
-import Nav from "@/components/navigation/Nav";
-import LayoutTransition from "@/components/animations/LayoutTransition";
+
+const SITE_URL = "https://andster.dev";
+const TITLE = "andrew's site";
+const DESCRIPTION = "my personal portfolio and website.";
+
+// downloaded when the site is built and served from it, so visitors ask nobody else
+const geist = Geist({
+    subsets: ["latin"],
+    weight: ["400", "500"],
+    variable: "--font-geist",
+});
 
 export const metadata: Metadata = {
-    title: "andrew's website",
-    description: "my personal portfolio and website.",
+    metadataBase: new URL(SITE_URL),
+    title: TITLE,
+    description: DESCRIPTION,
+    openGraph: {
+        title: TITLE,
+        description: DESCRIPTION,
+        url: SITE_URL,
+        siteName: TITLE,
+        type: "website",
+    },
+};
+
+export const viewport: Viewport = {
+    themeColor: "#ffffff",
 };
 
 export default function RootLayout({
@@ -17,13 +38,14 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en" className="bg-[#232323]">
-            <body className="bg-[#232323] relative min-h-screen overflow-x-hidden">
-                <Background />
-                <Nav className="absolute top-5 left-[50%] z-10 transition-opacity duration-1000 delay-1000 ease-in-out translate-x-[-50%]" />
-                <LayoutTransition>{children}</LayoutTransition>
+        // the script below sets the theme before React arrives, hence the suppression
+        <html lang="en" className={geist.variable} suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT }} />
+            </head>
+            <body>
+                {children}
                 <Analytics />
-                <WarningElement className="absolute bottom-4 md:bottom-5 left-[50%] translate-x-[-50%] cursor-default" />
             </body>
         </html>
     );

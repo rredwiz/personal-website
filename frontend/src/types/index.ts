@@ -3,13 +3,11 @@ export type TypingScore = {
     bestwpm: number;
 };
 
-export type GithubCommitEvents = {
-    events: {
-        message: string;
-        repo_name: string;
-        repo_url: string;
-        commit_url: string;
-        type: string;
-        created_at: string;
-    }[];
+export type RecentTrack = {
+    songname: string;
+    artist: string;
+    /** `true` when it is playing right now. */
+    currentlylistening: boolean;
+    /** The song's page on Spotify, when the backend has it. See `songLink`. */
+    url?: string;
 };
