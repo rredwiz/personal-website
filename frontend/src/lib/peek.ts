@@ -78,20 +78,3 @@ export function siteName(href: string): string {
         return "";
     }
 }
-
-/**
- * Moves an edge of the card further out (-1 is up, 1 is down) until it no longer runs
- * through a line of words: every line is then covered whole or left alone.
- */
-export function clearOfLines(
-    edge: number,
-    lines: { top: number; bottom: number }[],
-    way: -1 | 1,
-): number {
-    let at = edge;
-    for (;;) {
-        const cut = lines.find((line) => line.top < at && line.bottom > at);
-        if (!cut) return at;
-        at = way < 0 ? cut.top - 3 : cut.bottom + 3;
-    }
-}

@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Peek, { HIDE_AFTER_MS, SHOW_AFTER_MS } from "@/components/Peek";
-import { PEEKS, peekProps, picture, clearOfLines, siteName } from "@/lib/peek";
+import { inkPatch } from "@/lib/ink";
+import { PEEKS, peekProps, picture, siteName } from "@/lib/peek";
 
 function Page() {
     return (
@@ -37,6 +38,10 @@ const card = () => document.querySelector<HTMLAnchorElement>("a.peek");
 describe("Peek", () => {
     beforeEach(() => {
         vi.useFakeTimers();
+        // jsdom has no canvas; the card has to manage without its ink
+        vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+            null,
+        );
     });
     afterEach(() => {
         vi.useRealTimers();
@@ -109,6 +114,23 @@ describe("Peek", () => {
         expect(card()).toBeNull();
     });
 
+    it("sets the section's other words back while it is up", () => {
+        render(
+            <div className="sheet">
+                <Page />
+            </div>,
+        );
+        const sheet = document.querySelector(".sheet")!;
+        pointer("pointerover", dal());
+        wait(SHOW_AFTER_MS);
+        expect(sheet).toHaveClass("peeking");
+        expect(dal()).toHaveClass("peeked");
+
+        fireEvent.keyDown(document, { key: "Escape" });
+        expect(sheet).not.toHaveClass("peeking");
+        expect(dal()).not.toHaveClass("peeked");
+    });
+
     it("goes away on Escape", () => {
         render(<Page />);
         pointer("pointerover", dal());
@@ -141,18 +163,35 @@ describe("previews", () => {
         );
         expect(siteName("not a link")).toBe("");
     });
+});
 
-    it("never ends a card part way through a line of words", () => {
-        const lines = [
-            { top: 100, bottom: 117 },
-            { top: 124, bottom: 141 },
-        ];
-        // up: from the middle of the second line to just above it
-        expect(clearOfLines(130, lines, -1)).toBe(121);
-        // down: past the end of the line it would have cut
-        expect(clearOfLines(110, lines, 1)).toBe(120);
-        // between two lines is already fine
-        expect(clearOfLines(120, lines, -1)).toBe(120);
-        expect(clearOfLines(50, [], 1)).toBe(50);
+describe("inkPatch", () => {
+    const reach = { side: 10, top: 10, bottom: 4 };
+    const shape = { radius: 12, inner: 4, wobble: 3 };
+    const patch = inkPatch(60, 40, reach, shape);
+    const paint = (time: number) => {
+        const data = new Uint8ClampedArray(patch.cols * patch.rows * 4);
+        patch.paint(data, 255, time);
+        return data;
+    };
+    const alpha = (data: Uint8ClampedArray, col: number, row: number) =>
+        data[(row * patch.cols + col) * 4 + 3];
+
+    it("is solid in the middle and gone at the corners", () => {
+        const data = paint(0);
+        expect(alpha(data, patch.cols >> 1, patch.rows >> 1)).toBe(255);
+        for (const [col, row] of [
+            [0, 0],
+            [patch.cols - 1, 0],
+            [0, patch.rows - 1],
+            [patch.cols - 1, patch.rows - 1],
+        ])
+            expect(alpha(data, col, row)).toBe(0);
+    });
+
+    it("moves only at its edge", () => {
+        const [first, later] = [paint(0), paint(2)];
+        expect(first).not.toEqual(later);
+        expect(alpha(later, patch.cols >> 1, patch.rows >> 1)).toBe(255);
     });
 });

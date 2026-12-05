@@ -413,8 +413,8 @@ html.intro .item {
     font-weight: inherit;
 }
 
-/* ---- the card over a pointed-at link. It is the other way round from the page, black
-   on white or white on black, so there is no mistaking where it starts and stops ---- */
+/* ---- the card over a pointed-at link: a patch of ink, the other way round from the
+   page, with a loose dithered edge like the water's clearings (lib/ink.ts) ---- */
 .peek {
     --bg: #000;
     --ink: #fff;
@@ -423,49 +423,42 @@ html.intro .item {
     z-index: 6;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end; /* its words sit by the link */
-    width: 260px;
-    padding: 12px;
-    background: var(--bg);
+    isolation: isolate; /* so the ink sits behind the card's words, nothing else's */
+    width: 270px;
+    padding: 16px 18px; /* clear of the ink's thinning edge and round corners */
     color: var(--ink);
     text-decoration: none;
-    /* corners cut away in 4px steps, like pixels */
-    clip-path: polygon(
-        0 8px,
-        4px 8px,
-        4px 4px,
-        8px 4px,
-        8px 0,
-        calc(100% - 8px) 0,
-        calc(100% - 8px) 4px,
-        calc(100% - 4px) 4px,
-        calc(100% - 4px) 8px,
-        100% 8px,
-        100% calc(100% - 8px),
-        calc(100% - 4px) calc(100% - 8px),
-        calc(100% - 4px) calc(100% - 4px),
-        calc(100% - 8px) calc(100% - 4px),
-        calc(100% - 8px) 100%,
-        8px 100%,
-        8px calc(100% - 4px),
-        4px calc(100% - 4px),
-        4px calc(100% - 8px),
-        0 calc(100% - 8px)
-    );
-    animation: surface 0.16s steps(4, end);
+    animation: surface 0.2s steps(4, end);
 }
 :root[data-theme="dark"] .peek {
     --bg: #fff;
     --ink: #000;
     --soft: #555;
 }
-.peek.below {
-    justify-content: flex-start;
+.peek canvas {
+    position: absolute;
+    z-index: -1;
+    image-rendering: pixelated;
+}
+/* while it is up, the section's other words step back */
+.sheet.peeking,
+.sheet.peeking :is(.soft, .label, li span, time, dt, button, a:not(.peeked)) {
+    color: color-mix(in srgb, var(--ink) 10%, var(--bg));
+    text-decoration-color: transparent;
+}
+.sheet.peeking .mixer,
+.sheet.peeking .history li::before,
+.sheet.peeking .history::before {
+    opacity: 0.1;
+}
+.sheet.peeking a.peeked {
+    color: var(--ink);
 }
 .peek img {
     display: block;
     flex-shrink: 0;
     width: 100%;
+    border-radius: 18px;
     aspect-ratio: 16 / 9;
     margin-bottom: 8px;
     object-fit: cover;

@@ -1,18 +1,17 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-    clearOfLines,
-    readPeek,
-    siteName,
-    type Peek as Details,
-} from "@/lib/peek";
+import { inkPatch, PIXEL, type Reach } from "@/lib/ink";
+import { readPeek, siteName, type Peek as Details } from "@/lib/peek";
 
 /** Pointing for a moment brings the card up, so that passing over does not. */
 export const SHOW_AFTER_MS = 120;
 /** Long enough to get the pointer from the link onto the card. */
 export const HIDE_AFTER_MS = 250;
-// between the card and its link: less than there is between two lines of words
-const GAP = 3;
+// how far the ink spreads past the card; least towards the link, which must stay clear
+const SPREAD = 30;
+const NEAR = 12;
+const GAP = 2; // between where the ink ends and the link
+const FRAME_MS = 80; // the edge moves slowly; no need to draw it more often
 
 type Card = Details & { href: string; link: HTMLElement };
 
@@ -21,17 +20,36 @@ const linkFrom = (target: EventTarget | null) =>
         ? target.closest<HTMLAnchorElement>("a[data-peek]")
         : null;
 
-/** Where each line of words in a section is. */
-function linesIn(section: Element): DOMRect[] {
-    const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
-    const range = document.createRange();
-    const lines: DOMRect[] = [];
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        if (!node.textContent?.trim()) continue;
-        range.selectNodeContents(node);
-        lines.push(...Array.from(range.getClientRects?.() ?? []));
-    }
-    return lines;
+/** Paints the card's ink on its canvas and keeps its edge moving. Returns how to stop. */
+function ink(canvas: HTMLCanvasElement, card: HTMLElement, reach: Reach) {
+    const pen = canvas.getContext("2d");
+    if (!pen) return () => {};
+    const { offsetWidth: width, offsetHeight: height } = card;
+    const patch = inkPatch(width, height, reach, {
+        radius: 36,
+        inner: 1,
+        wobble: 5,
+    });
+    canvas.width = patch.cols;
+    canvas.height = patch.rows;
+    Object.assign(canvas.style, {
+        left: `${-reach.side}px`,
+        top: `${-reach.top}px`,
+        width: `${patch.cols * PIXEL}px`,
+        height: `${patch.rows * PIXEL}px`,
+    });
+    const picture = pen.createImageData(patch.cols, patch.rows);
+    // black ink on the light page, white on the dark one
+    const shade = document.documentElement.dataset.theme === "dark" ? 255 : 0;
+    const draw = () => {
+        patch.paint(picture.data, shade, performance.now() / 1000);
+        pen.putImageData(picture, 0, 0);
+    };
+    draw();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        return () => {};
+    const beat = window.setInterval(draw, FRAME_MS);
+    return () => window.clearInterval(beat);
 }
 
 function focusedByKeyboard(element: Element): boolean {
@@ -51,6 +69,7 @@ function focusedByKeyboard(element: Element): boolean {
 export default function Peek() {
     const [card, setCard] = useState<Card | null>(null);
     const box = useRef<HTMLAnchorElement>(null);
+    const backing = useRef<HTMLCanvasElement>(null);
     const timer = useRef(0);
 
     useEffect(() => {
@@ -121,37 +140,51 @@ export default function Peek() {
         };
     }, []);
 
-    // Just above the link if there is room, else just below, and as wide as the
-    // section's text. Its far edge never runs through a line of words.
+    // Just above the link if there is room, else just below. While it is up the
+    // section's other words step back, so the loose edge of the ink muddies none.
     useLayoutEffect(() => {
         const element = box.current;
-        if (!card || !element) return;
+        const canvas = backing.current;
+        if (!card || !element || !canvas) return;
         const rects = card.link.getClientRects(); // a link can wrap onto two lines
         const first = rects[0] ?? card.link.getBoundingClientRect();
         const last = rects[rects.length - 1] ?? first;
         const section = card.link.closest(".sheet");
         const column = section?.getBoundingClientRect();
-        // (the section's text sits 18px in; the card's own, 12px)
-        element.style.width = column?.width ? `${column.width - 12}px` : "";
-        element.style.minHeight = "";
-        element.classList.remove("below");
-        const height = element.offsetHeight;
-        const lines = section ? linesIn(section) : [];
-        let bottom = first.top - GAP;
-        let top = clearOfLines(bottom - height, lines, -1);
-        if (top < 12) {
-            element.classList.add("below");
-            top = last.bottom + GAP;
-            bottom = clearOfLines(top + height, lines, 1);
-        }
-        const wanted = column?.width ? column.left + 6 : first.left;
+        // (the card keeps its words 18px in, as the section does: so they line up)
+        element.style.width = column?.width ? `${column.width}px` : "";
+        // the side with room for it; in a short window the picture gives some up
+        const picture = element.querySelector("img");
+        if (picture) picture.style.maxHeight = "";
+        const above = first.top - NEAR - GAP;
+        const under = window.innerHeight - last.bottom - NEAR - GAP;
+        const below = element.offsetHeight > above && under > above;
+        const spare = (below ? under : above) - element.offsetHeight;
+        if (picture && spare < 0)
+            picture.style.maxHeight = `${Math.max(48, picture.offsetHeight + spare)}px`;
+        const top = below
+            ? last.bottom + NEAR + GAP
+            : above - element.offsetHeight;
+        const wanted = column?.width ? column.left : first.left;
         const left = Math.min(
-            window.innerWidth - element.offsetWidth - 16,
-            Math.max(16, wanted),
+            window.innerWidth - element.offsetWidth - SPREAD,
+            Math.max(SPREAD, wanted),
         );
-        element.style.minHeight = `${bottom - top}px`;
         element.style.left = `${left}px`;
         element.style.top = `${top}px`;
+
+        const still = ink(canvas, element, {
+            side: SPREAD,
+            top: below ? NEAR : SPREAD,
+            bottom: below ? SPREAD : NEAR,
+        });
+        section?.classList.add("peeking");
+        card.link.classList.add("peeked");
+        return () => {
+            still();
+            section?.classList.remove("peeking");
+            card.link.classList.remove("peeked");
+        };
     }, [card]);
 
     if (!card) return null;
@@ -166,6 +199,7 @@ export default function Peek() {
             tabIndex={-1}
             aria-hidden="true"
         >
+            <canvas ref={backing} />
             {card.image && (
                 // a plain <img>: album art comes from Spotify, and these are tiny
                 // eslint-disable-next-line @next/next/no-img-element
