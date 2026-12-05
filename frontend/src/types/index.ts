@@ -10,4 +10,6 @@ export type RecentTrack = {
     currentlylistening: boolean;
     /** The song's page on Spotify, when the backend has it. See `songLink`. */
     url?: string;
+    /** The album's art, from Spotify's own picture server. */
+    image?: string;
 };

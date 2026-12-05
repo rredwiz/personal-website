@@ -228,8 +228,8 @@
     }
 
     /* ============================================================ clearings */
-    // one for the open section and one for the bottle's note
-    const patches = [".item.open .sheet", ".note.open"].map((find) => ({ find, open: 0, box: [0, 0, 0, 0] }));
+    // one each for the open section, the bottle's note and the thank-you after it
+    const patches = [".item.open .sheet", ".note.open", ".thanks.on"].map((find) => ({ find, open: 0, box: [0, 0, 0, 0] }));
     let halo = 0;
     function wanted(find) {
         const sheet = phone.matches ? null : document.querySelector(find);
@@ -590,7 +590,7 @@
         gl.uniform1f(u.uSharp, card.sharp);
         gl.uniform3f(u.uFade, ...fade);
         gl.uniform4fv(u.uCard, patches.flatMap((patch) => patch.box.map((v) => v / cell)));
-        gl.uniform2f(u.uOpen, ...patches.map((patch) => patch.open));
+        gl.uniform3f(u.uOpen, ...patches.map((patch) => patch.open));
         const knob = toggle.getBoundingClientRect();
         if (BAKE) gl.uniform3f(u.uButton, -1e5, -1e5, 0);
         else gl.uniform3f(u.uButton, (knob.left + knob.width / 2) / cell, (knob.top + knob.height / 2) / cell, (toggle.offsetWidth / 2 + 8 * halo) / cell);
@@ -758,7 +758,7 @@
         document.fonts?.ready.then(refresh);
         if (!running) {
             const redraw = new MutationObserver(once);
-            for (const part of [nav, document.querySelector(".note")]) redraw.observe(part, { subtree: true, attributes: true, attributeFilter: ["class"] });
+            for (const part of [nav, document.querySelector(".note"), document.querySelector(".thanks")]) redraw.observe(part, { subtree: true, attributes: true, attributeFilter: ["class"] });
         }
         if (running) requestAnimationFrame(tick);
     }

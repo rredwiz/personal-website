@@ -50,7 +50,7 @@
         item.querySelector(".head").addEventListener("click", () => go(open === id ? null : id));
     }
     document.addEventListener("click", (e) => {
-        if (e.target.closest?.(".item, .theme, .bottle, .note")) return;
+        if (e.target.closest?.(".item, .theme, .bottle, .note, .peek")) return;
         go(null);
     });
     document.addEventListener("keydown", (e) => {

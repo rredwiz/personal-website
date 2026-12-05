@@ -1,4 +1,9 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
+
+// the pictures for the cards over links (src/lib/peek.ts): whatever is in public/previews
+const PREVIEWS = join(process.cwd(), "public", "previews");
 
 /** Sent with every response. Vercel already adds Strict-Transport-Security. */
 const SECURITY_HEADERS = [
@@ -15,6 +20,11 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
     poweredByHeader: false,
+    env: {
+        PREVIEW_FILES: existsSync(PREVIEWS)
+            ? readdirSync(PREVIEWS).join("/")
+            : "",
+    },
     async headers() {
         return [{ source: "/:path*", headers: SECURITY_HEADERS }];
     },

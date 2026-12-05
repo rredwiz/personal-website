@@ -314,8 +314,8 @@
     }
     uniform vec2 uRes, uTarget;
     uniform vec3 uFade;     // where the water begins: start, width, 0 = left to right, 1 = top down
-    uniform vec4 uCard[2];  // the open section and the open note: centre and half size, art pixels
-    uniform vec2 uOpen;     // 0..1 each
+    uniform vec4 uCard[3];  // the open section, the open note and the thank-you: centre and half size, art pixels
+    uniform vec3 uOpen;     // 0..1 each
     uniform vec3 uButton;   // the light / dark button: centre and radius, art pixels
     uniform vec2 uSizes;
     uniform float uPeriod, uTexel, uClock, uSharp, uZoom;
@@ -432,8 +432,8 @@
         if (((uFade.z < 0.5 ? px.x : px.y) - uFade.x) / uFade.y <= threshold) { colour = PAPER; return; }
         // round the light / dark button it dissolves the same way
         if (1.0 - smoothstep(-1.0, 22.0, length(mid - uButton.xy) - uButton.z) > threshold) { colour = PAPER; return; }
-        // behind open text, and behind the bottle's note, a soft rounded clearing
-        for (int i = 0; i < 2; i++) {
+        // behind open text, the bottle's note and its thank-you, a soft rounded clearing
+        for (int i = 0; i < 3; i++) {
             if (uOpen[i] <= 0.001) continue;
             const float CORNER = 34.0, FEATHER = 36.0;
             vec2 d = abs(mid - uCard[i].xy) - uCard[i].zw + CORNER;

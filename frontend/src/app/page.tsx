@@ -1,8 +1,10 @@
 import { preload } from "react-dom";
 import SeaScripts from "@/components/SeaScripts";
+import Peek from "@/components/Peek";
 import Song from "@/components/Song";
 import { getMonkeytypeData } from "@/lib/api";
 import { BACKEND_URL } from "@/lib/config";
+import { PEEKS, peekProps, type Peek as Details } from "@/lib/peek";
 import { SEA_SCRIPTS } from "@/lib/sea";
 
 const PROJECTS = [
@@ -10,23 +12,39 @@ const PROJECTS = [
         name: "MC Instance Bot",
         about: "Enabled a Discord bot to create and manage Minecraft instances.",
         url: "https://github.com/rredwiz/alt-manager",
+        peek: PEEKS.altManager,
     },
     {
         name: "Syllabuddy AI",
         about: "Implemented a syllabus decoder to parse important details.",
         url: "https://github.com/qZheng/syllabus-decoder",
+        peek: PEEKS.syllabuddy,
     },
     {
         name: "Desktop Timer App",
         about: "An Electron desktop timer app made for myself and friends.",
         url: "https://github.com/rredwiz/timer-app",
+        peek: PEEKS.timer,
     },
 ] as const;
 
-/** A link that opens in a new tab. */
-function Out({ href, children }: { href: string; children: React.ReactNode }) {
+/** A link that opens in a new tab, with a picture of where it goes (Peek). */
+function Out({
+    href,
+    peek,
+    children,
+}: {
+    href: string;
+    peek: Details;
+    children: React.ReactNode;
+}) {
     return (
-        <a href={href} target="_blank" rel="noopener noreferrer">
+        <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            {...peekProps(peek)}
+        >
             {children}
         </a>
     );
@@ -88,11 +106,24 @@ export default async function Home() {
                         Nova Scotia, Canada
                     </p>
                     <p className="links">
-                        <Out href="https://github.com/rredwiz">GitHub</Out>
-                        <Out href="https://www.linkedin.com/in/andrew-dutka-65368135a/">
+                        <Out
+                            href="https://github.com/rredwiz"
+                            peek={PEEKS.github}
+                        >
+                            GitHub
+                        </Out>
+                        <Out
+                            href="https://www.linkedin.com/in/andrew-dutka-65368135a/"
+                            peek={PEEKS.linkedin}
+                        >
                             LinkedIn
                         </Out>
-                        <Out href="/Andrew-Dutka-Resume.pdf">Resume</Out>
+                        <Out
+                            href="/Andrew-Dutka-Resume.pdf"
+                            peek={PEEKS.resume}
+                        >
+                            Resume
+                        </Out>
                     </p>
                 </Section>
 
@@ -100,7 +131,10 @@ export default async function Home() {
                     <p>
                         I&apos;m a junior Computer Science student and software
                         developer. At the moment, I&apos;m interning at{" "}
-                        <Out href="https://www.purolator.com/en/digitallab">
+                        <Out
+                            href="https://www.purolator.com/en/digitallab"
+                            peek={PEEKS.purolator}
+                        >
                             Purolator Digital Lab
                         </Out>{" "}
                         and hobby building/scrolling ai twitter in my free time.
@@ -109,7 +143,10 @@ export default async function Home() {
                         <li>
                             <div>
                                 Started CS at{" "}
-                                <Out href="https://www.dal.ca/faculty/computerscience.html">
+                                <Out
+                                    href="https://www.dal.ca/faculty/computerscience.html"
+                                    peek={PEEKS.dal}
+                                >
                                     Dal
                                 </Out>
                             </div>
@@ -118,7 +155,10 @@ export default async function Home() {
                         <li>
                             <div>
                                 Interned at{" "}
-                                <Out href="https://www.purolator.com/en/digitallab">
+                                <Out
+                                    href="https://www.purolator.com/en/digitallab"
+                                    peek={PEEKS.purolator}
+                                >
                                     Purolator
                                 </Out>{" "}
                                 (8 months)
@@ -132,7 +172,9 @@ export default async function Home() {
                     <ul>
                         {PROJECTS.map((project) => (
                             <li key={project.url}>
-                                <Out href={project.url}>{project.name}</Out>
+                                <Out href={project.url} peek={project.peek}>
+                                    {project.name}
+                                </Out>
                                 <span>{project.about}</span>
                             </li>
                         ))}
@@ -225,6 +267,7 @@ export default async function Home() {
             </form>
             <p className="thanks" role="status" />
 
+            <Peek />
             <SeaScripts />
         </>
     );

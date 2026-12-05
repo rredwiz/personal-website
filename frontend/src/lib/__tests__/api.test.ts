@@ -103,7 +103,7 @@ describe("parseRecentTrack", () => {
                 artist: "Artist",
                 currentlylistening: true,
                 url: "https://open.spotify.com/track/abc",
-                image: "ignored",
+                extra: "ignored",
             }),
         ).toEqual({
             songname: "Song",
@@ -127,6 +127,24 @@ describe("parseRecentTrack", () => {
         expect(parseRecentTrack("string")).toBeNull();
         expect(parseRecentTrack(null)).toBeNull();
     });
+});
+
+describe("the album art", () => {
+    const track = { songname: "S", artist: "A" };
+
+    it("keeps a picture from Spotify", () => {
+        const image = "https://i.scdn.co/image/abc";
+        expect(parseRecentTrack({ ...track, image })?.image).toBe(image);
+    });
+
+    it.each(["https://example.com/a.jpg", "javascript:alert(1)", "", 4])(
+        "drops %j",
+        (image) => {
+            expect(parseRecentTrack({ ...track, image })).not.toHaveProperty(
+                "image",
+            );
+        },
+    );
 });
 
 describe("songLink", () => {

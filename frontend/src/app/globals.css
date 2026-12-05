@@ -252,8 +252,7 @@ html.intro .item {
 .thanks {
     position: fixed;
     z-index: 4;
-    padding: 8px 14px;
-    background: var(--bg);
+    padding: 14px 20px;
     opacity: 0;
     transition: opacity 0.4s steps(6, end);
     pointer-events: none;
@@ -261,10 +260,15 @@ html.intro .item {
 .thanks.on {
     opacity: 1;
 }
-.no-sea .note {
+/* the sea clears behind the note and the thank-you; without a sea they need paper */
+.no-sea .note,
+.no-sea .thanks {
     background: var(--bg);
 }
 @media (max-width: 760px) {
+    .thanks {
+        background: var(--bg); /* no clearings on phones */
+    }
     .note {
         left: 16px !important;
         right: 16px;
@@ -407,6 +411,67 @@ html.intro .item {
 .history li a {
     display: inline;
     font-weight: inherit;
+}
+
+/* ---- the card over a pointed-at link: no border, a pixel edge instead (lib/peek.ts) ---- */
+.peek {
+    position: fixed;
+    z-index: 6;
+    display: block;
+    width: 260px;
+    padding: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    text-decoration: none;
+    border-style: solid;
+    border-width: 0;
+    border-image-slice: 16;
+    border-image-width: 16px;
+    border-image-outset: 16px;
+    border-image-repeat: repeat;
+    animation: surface 0.16s steps(4, end);
+}
+/* an unseen bridge over the room between link and card, so the pointer can cross it */
+.peek::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 18px;
+}
+.peek.below::after {
+    top: auto;
+    bottom: 100%;
+}
+.peek img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    margin-bottom: 8px;
+    object-fit: cover;
+    filter: grayscale(1);
+}
+.peek.square img {
+    width: 140px;
+    aspect-ratio: 1;
+}
+.peek span {
+    display: block;
+    line-height: 1.5;
+}
+.peek-title {
+    font-weight: 500;
+}
+.peek-note,
+.peek-site {
+    color: var(--soft);
+    font-size: 12px;
+}
+@keyframes surface {
+    from {
+        opacity: 0;
+    }
 }
 
 /* ---- race me ---- */
