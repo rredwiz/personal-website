@@ -413,8 +413,12 @@ html.intro .item {
     font-weight: inherit;
 }
 
-/* ---- the card over a pointed-at link: no border, a pixel edge instead (lib/peek.ts) ---- */
+/* ---- the card over a pointed-at link. It is the other way round from the page, black
+   on white or white on black, so there is no mistaking where it starts and stops ---- */
 .peek {
+    --bg: #000;
+    --ink: #fff;
+    --soft: #b0b0b0;
     position: fixed;
     z-index: 6;
     display: flex;
@@ -425,19 +429,38 @@ html.intro .item {
     background: var(--bg);
     color: var(--ink);
     text-decoration: none;
-    border-style: solid;
-    border-width: 0;
-    border-image-slice: 16;
-    /* no soft edge on the side that meets the link: it would fade the words there */
-    border-image-width: 16px 16px 0;
-    border-image-outset: 16px 16px 0;
-    border-image-repeat: repeat;
+    /* corners cut away in 4px steps, like pixels */
+    clip-path: polygon(
+        0 8px,
+        4px 8px,
+        4px 4px,
+        8px 4px,
+        8px 0,
+        calc(100% - 8px) 0,
+        calc(100% - 8px) 4px,
+        calc(100% - 4px) 4px,
+        calc(100% - 4px) 8px,
+        100% 8px,
+        100% calc(100% - 8px),
+        calc(100% - 4px) calc(100% - 8px),
+        calc(100% - 4px) calc(100% - 4px),
+        calc(100% - 8px) calc(100% - 4px),
+        calc(100% - 8px) 100%,
+        8px 100%,
+        8px calc(100% - 4px),
+        4px calc(100% - 4px),
+        4px calc(100% - 8px),
+        0 calc(100% - 8px)
+    );
     animation: surface 0.16s steps(4, end);
+}
+:root[data-theme="dark"] .peek {
+    --bg: #fff;
+    --ink: #000;
+    --soft: #555;
 }
 .peek.below {
     justify-content: flex-start;
-    border-image-width: 0 16px 16px;
-    border-image-outset: 0 16px 16px;
 }
 .peek img {
     display: block;

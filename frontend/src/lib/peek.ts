@@ -80,25 +80,18 @@ export function siteName(href: string): string {
 }
 
 /**
- * The soft pixel edge around the card, in place of a border: a 9-slice picture
- * (16px edges) that thins out to nothing, dithered in 2px squares.
+ * Moves an edge of the card further out (-1 is up, 1 is down) until it no longer runs
+ * through a line of words: every line is then covered whole or left alone.
  */
-export function pixelEdge(color: string): string {
-    const size = 48; // 16px edge, 16px repeating middle, 16px edge
-    const edge = 16;
-    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-    let squares = "";
-    for (let y = 0; y < size; y += 2) {
-        for (let x = 0; x < size; x += 2) {
-            const outX = Math.max(edge - (x + 1), x + 1 - (size - edge), 0);
-            const outY = Math.max(edge - (y + 1), y + 1 - (size - edge), 0);
-            const out = Math.hypot(outX, outY);
-            if (out === 0) continue; // the card's own background is there
-            const threshold =
-                (bayer[((y / 2) % 4) * 4 + ((x / 2) % 4)] + 0.5) / 16;
-            if (1 - out / edge > threshold) squares += `M${x} ${y}h2v2h-2z`;
-        }
+export function clearOfLines(
+    edge: number,
+    lines: { top: number; bottom: number }[],
+    way: -1 | 1,
+): number {
+    let at = edge;
+    for (;;) {
+        const cut = lines.find((line) => line.top < at && line.bottom > at);
+        if (!cut) return at;
+        at = way < 0 ? cut.top - 3 : cut.bottom + 3;
     }
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" shape-rendering="crispEdges"><path fill="${color}" d="${squares}"/></svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-    pixelEdge,
+    clearOfLines,
     readPeek,
     siteName,
     type Peek as Details,
@@ -11,6 +11,8 @@ import {
 export const SHOW_AFTER_MS = 120;
 /** Long enough to get the pointer from the link onto the card. */
 export const HIDE_AFTER_MS = 250;
+// between the card and its link: less than there is between two lines of words
+const GAP = 3;
 
 type Card = Details & { href: string; link: HTMLElement };
 
@@ -18,6 +20,19 @@ const linkFrom = (target: EventTarget | null) =>
     target instanceof Element
         ? target.closest<HTMLAnchorElement>("a[data-peek]")
         : null;
+
+/** Where each line of words in a section is. */
+function linesIn(section: Element): DOMRect[] {
+    const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const lines: DOMRect[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        lines.push(...Array.from(range.getClientRects?.() ?? []));
+    }
+    return lines;
+}
 
 function focusedByKeyboard(element: Element): boolean {
     try {
@@ -106,40 +121,37 @@ export default function Peek() {
         };
     }, []);
 
-    // Above the link if there is room, else below, and as wide as the section's text.
-    // It ends exactly where the link's line begins and reaches past everything on that
-    // side of it, so the words around are either covered whole or left alone: the soft
-    // edge never falls on them.
+    // Just above the link if there is room, else just below, and as wide as the
+    // section's text. Its far edge never runs through a line of words.
     useLayoutEffect(() => {
         const element = box.current;
         if (!card || !element) return;
-        const lines = card.link.getClientRects(); // a link can wrap onto two lines
-        const first = lines[0] ?? card.link.getBoundingClientRect();
-        const last = lines[lines.length - 1] ?? first;
-        const column = card.link.closest(".sheet")?.getBoundingClientRect();
+        const rects = card.link.getClientRects(); // a link can wrap onto two lines
+        const first = rects[0] ?? card.link.getBoundingClientRect();
+        const last = rects[rects.length - 1] ?? first;
+        const section = card.link.closest(".sheet");
+        const column = section?.getBoundingClientRect();
         // (the section's text sits 18px in; the card's own, 12px)
         element.style.width = column?.width ? `${column.width - 12}px` : "";
+        element.style.minHeight = "";
         element.classList.remove("below");
-        element.style.minHeight = column?.width
-            ? `${Math.max(0, first.top - column.top)}px`
-            : "";
-        let top = first.top - element.offsetHeight;
-        if (top < 16) {
+        const height = element.offsetHeight;
+        const lines = section ? linesIn(section) : [];
+        let bottom = first.top - GAP;
+        let top = clearOfLines(bottom - height, lines, -1);
+        if (top < 12) {
             element.classList.add("below");
-            element.style.minHeight = column?.width
-                ? `${Math.max(0, column.bottom - last.bottom)}px`
-                : "";
-            top = last.bottom;
+            top = last.bottom + GAP;
+            bottom = clearOfLines(top + height, lines, 1);
         }
         const wanted = column?.width ? column.left + 6 : first.left;
         const left = Math.min(
             window.innerWidth - element.offsetWidth - 16,
             Math.max(16, wanted),
         );
+        element.style.minHeight = `${bottom - top}px`;
         element.style.left = `${left}px`;
         element.style.top = `${top}px`;
-        const dark = document.documentElement.dataset.theme === "dark";
-        element.style.borderImageSource = pixelEdge(dark ? "#000" : "#fff");
     }, [card]);
 
     if (!card) return null;

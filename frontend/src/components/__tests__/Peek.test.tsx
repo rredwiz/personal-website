@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Peek, { HIDE_AFTER_MS, SHOW_AFTER_MS } from "@/components/Peek";
-import { PEEKS, peekProps, picture, pixelEdge, siteName } from "@/lib/peek";
+import { PEEKS, peekProps, picture, clearOfLines, siteName } from "@/lib/peek";
 
 function Page() {
     return (
@@ -142,9 +142,17 @@ describe("previews", () => {
         expect(siteName("not a link")).toBe("");
     });
 
-    it("draws a pixel edge in the colour asked for", () => {
-        const edge = decodeURIComponent(pixelEdge("#000"));
-        expect(edge).toContain("<svg");
-        expect(edge).toContain('fill="#000"');
+    it("never ends a card part way through a line of words", () => {
+        const lines = [
+            { top: 100, bottom: 117 },
+            { top: 124, bottom: 141 },
+        ];
+        // up: from the middle of the second line to just above it
+        expect(clearOfLines(130, lines, -1)).toBe(121);
+        // down: past the end of the line it would have cut
+        expect(clearOfLines(110, lines, 1)).toBe(120);
+        // between two lines is already fine
+        expect(clearOfLines(120, lines, -1)).toBe(120);
+        expect(clearOfLines(50, [], 1)).toBe(50);
     });
 });
