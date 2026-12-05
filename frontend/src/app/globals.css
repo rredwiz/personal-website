@@ -1,5 +1,569 @@
-@import "tailwindcss";
+/* The page's own looks. The sea behind it is drawn by public/sea. */
 
-html {
+:root {
+    color-scheme: light;
+    --bg: #fff;
+    --ink: #000;
+    --soft: #555;
+    --faint: #a3a3a3;
+    --line: #cfcfcf;
+}
+:root[data-theme="dark"] {
     color-scheme: dark;
+    --bg: #000;
+    --ink: #fff;
+    --soft: #b0b0b0;
+    --faint: #666;
+    --line: #3a3a3a;
+}
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+html,
+body {
+    overflow-x: clip;
+} /* the dot's canvas reaches past the edge on phones */
+
+/* everything is lowercase; the words underneath keep their own capitals */
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+        400 14px/1.7 var(--font-geist),
+        ui-sans-serif,
+        system-ui,
+        sans-serif;
+    text-transform: lowercase;
+    -webkit-font-smoothing: antialiased;
+}
+button {
+    font: inherit;
+    text-transform: inherit;
+}
+h1,
+h2 {
+    font: inherit;
+}
+a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+a:hover {
+    text-decoration-color: var(--ink);
+}
+:focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 4px;
+}
+
+.sea {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: block;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+/* While the light / dark wave is moving there are two copies of the words, one dressed for
+   each theme, and the wave's edge decides which shows (turn.js). The words always sit on
+   their own layer, so they are drawn the same way at rest and during the change. */
+.heads,
+.note,
+.thanks {
+    will-change: transform;
+}
+.as-light {
+    --bg: #fff;
+    --ink: #000;
+    --soft: #555;
+    --faint: #a3a3a3;
+    --line: #cfcfcf;
+    color: var(--ink);
+}
+.as-dark {
+    --bg: #000;
+    --ink: #fff;
+    --soft: #b0b0b0;
+    --faint: #666;
+    --line: #3a3a3a;
+    color: var(--ink);
+}
+.copy {
+    position: fixed !important;
+    margin: 0 !important;
+}
+.copy,
+.copy * {
+    pointer-events: none !important;
+    transition: none !important;
+    animation: none !important;
+} /* or entrances replay */
+
+/* ---- headers: his name a little larger, the other three a step down ---- */
+.heads {
+    --col: 150px;
+    --read: 320px;
+    position: relative;
+    z-index: 2;
+    margin-left: clamp(28px, 6vw, 88px);
+    width: calc(var(--col) + var(--read));
+}
+.item {
+    position: relative;
+    width: var(--col);
+}
+.head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 34px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: opacity 0.18s ease;
+}
+.main .head {
+    height: 40px;
+    font-size: 19px;
+    letter-spacing: -0.015em;
+}
+.reading .item:not(.open) .head {
+    opacity: 0.38;
+}
+.reading .item:not(.open):hover .head {
+    opacity: 0.72;
+}
+html.intro .item {
+    opacity: 0;
+    pointer-events: none;
+}
+/* ---- the message in a bottle: a button over it, and a note the water clears for ---- */
+.bottle {
+    position: fixed;
+    z-index: 2;
+    width: 110px;
+    height: 66px;
+    margin: -33px 0 0 -55px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.note {
+    position: fixed;
+    z-index: 4;
+    width: 300px;
+    padding: 16px 18px 14px;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+        opacity 0.12s steps(3, end),
+        visibility 0s linear 0.12s;
+}
+.note.open {
+    visibility: visible;
+    opacity: 1;
+    transition:
+        opacity 0.22s steps(5, end),
+        visibility 0s;
+}
+.note label {
+    display: block;
+    font-weight: 500;
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+.note textarea {
+    display: block;
+    width: 100%;
+    height: 78px;
+    resize: none;
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    outline: none;
+    text-transform: none;
+}
+.note textarea:focus {
+    border-bottom-color: var(--ink);
+}
+.note textarea::placeholder {
+    color: var(--soft);
+    text-transform: lowercase;
+}
+.note .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+}
+.note .row button {
+    color: var(--ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 2px 0;
+}
+.note [type="submit"] {
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+}
+.note [type="submit"]:hover {
+    text-decoration-color: var(--ink);
+}
+.note .shut {
+    color: var(--soft);
+}
+.note .status {
+    color: var(--soft);
+    font-size: 13px;
+    margin-top: 6px;
+}
+.note .status:empty {
+    display: none;
+}
+/* a field people never see; only a form filling robot types into it */
+.note .web {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+}
+.thanks {
+    position: fixed;
+    z-index: 4;
+    padding: 8px 14px;
+    background: var(--bg);
+    opacity: 0;
+    transition: opacity 0.4s steps(6, end);
+    pointer-events: none;
+}
+.thanks.on {
+    opacity: 1;
+}
+.no-sea .note {
+    background: var(--bg);
+}
+@media (max-width: 760px) {
+    .note {
+        left: 16px !important;
+        right: 16px;
+        top: auto !important;
+        bottom: 16px;
+        width: auto;
+        background: var(--bg);
+    }
+}
+
+/* the fin and its water line are drawn over the headers by dot.js */
+.dot {
+    position: fixed;
+    pointer-events: none;
+    z-index: 5;
+}
+
+/* ---- the text: no box; the sea itself makes room for it (see sea.js) ---- */
+.panel {
+    position: absolute;
+    top: -10px;
+    left: var(--col);
+    width: var(--read);
+    padding-left: 20px;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+        opacity 0.12s steps(3, end),
+        visibility 0s linear 0.12s;
+}
+.main .panel {
+    top: -7px;
+}
+/* the words arrive as the fin comes up beside their header; the old ones are gone by then */
+.item.open .panel {
+    visibility: visible;
+    opacity: 1;
+    transition:
+        opacity 0.2s steps(5, end) 0.27s,
+        visibility 0s linear 0.27s;
+}
+.sheet {
+    padding: 14px 18px 16px;
+}
+.no-sea .sheet {
+    background: var(--bg);
+}
+.sheet > * + * {
+    margin-top: 12px;
+}
+.sheet ul {
+    list-style: none;
+}
+.sheet li + li {
+    margin-top: 10px;
+}
+.sheet li a {
+    display: table;
+    font-weight: 500;
+}
+.sheet li span,
+.soft,
+.label {
+    color: var(--soft);
+}
+.label {
+    display: block;
+    font-size: 12px;
+}
+.links {
+    display: flex;
+    gap: 16px;
+}
+
+/* the song: a little pixel mixer runs beside the label while something is playing (song.js).
+   Each bar is a stack of 2px lamps; song.js sets how many are lit. */
+.mixer {
+    display: none;
+    gap: 1px;
+    align-items: flex-end;
+    height: 14px;
+    margin-left: 8px;
+    vertical-align: -2px;
+    color: var(--ink);
+}
+.mixer i {
+    width: 3px;
+    height: 2px;
+    background: repeating-linear-gradient(
+        to top,
+        currentColor 0 2px,
+        transparent 2px 3px
+    );
+}
+.playing .mixer {
+    display: inline-flex;
+}
+
+/* ---- about me: a short history on a dotted line ---- */
+.history {
+    list-style: none;
+    position: relative;
+    padding-left: 16px;
+}
+.history::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 10px;
+    bottom: 10px;
+    width: 2px;
+    background: repeating-linear-gradient(
+        var(--faint) 0 2px,
+        transparent 2px 5px
+    );
+}
+.history li {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+.history time {
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+} /* the years, in a column on the right */
+.history li + li {
+    margin-top: 8px;
+}
+.history li::before {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: 9px;
+    width: 6px;
+    height: 6px;
+    background: var(--ink);
+}
+.history li a {
+    display: inline;
+    font-weight: inherit;
+}
+.item.open .history li {
+    animation: surface 0.5s steps(5, end) 0.45s backwards;
+}
+.item.open .history li + li {
+    animation-delay: 0.75s;
+}
+@keyframes surface {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+/* ---- race me ---- */
+.word {
+    padding: 0;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+}
+.word:hover {
+    text-decoration-color: var(--ink);
+}
+.typing {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+}
+.race .line span {
+    color: var(--faint);
+}
+.race .line span.hit {
+    color: var(--ink);
+}
+.race .line span.miss {
+    color: var(--ink);
+    text-decoration: underline wavy;
+}
+.race .line span.next {
+    color: var(--soft);
+    box-shadow: 0 2px 0 var(--ink);
+}
+.race input {
+    width: 100%;
+    margin: 6px 0;
+    font: inherit;
+    font-size: 13px;
+    text-transform: lowercase;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    outline: none;
+}
+.race input:focus {
+    border-bottom-color: var(--ink);
+}
+
+/* ---- setup ---- */
+.rows {
+    display: grid;
+    grid-template-columns: 62px 1fr;
+    row-gap: 3px;
+}
+.rows dt {
+    color: var(--soft);
+}
+
+/* ---- light and dark: no border; the water clears around it (sea.js) ---- */
+.theme {
+    position: fixed;
+    top: 16px;
+    right: 18px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: var(--ink);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: transform 0.18s ease;
+}
+.theme:active {
+    transform: scale(0.86);
+}
+.theme svg {
+    grid-area: 1 / 1;
+} /* both faces on one spot; the wave cuts between them */
+.theme .sun,
+:root[data-theme="dark"] .theme .moon {
+    display: none;
+}
+:root[data-theme="dark"] .theme .sun {
+    display: block;
+}
+
+.fps {
+    position: fixed;
+    right: 12px;
+    bottom: 10px;
+    z-index: 3;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    background: var(--bg);
+    border: 1px solid var(--line);
+}
+
+/* ---- phones: tap to open, in place ---- */
+@media (max-width: 760px) {
+    body {
+        align-items: flex-start;
+    }
+    .theme {
+        position: absolute;
+    } /* scrolls with the page, so text never runs under it */
+    .heads {
+        width: 100%;
+        margin: 0;
+        padding: 84px 28px 24px;
+    }
+    .item {
+        width: auto;
+    }
+    .head {
+        height: 42px;
+    }
+    .main .head {
+        height: 46px;
+    }
+    .panel,
+    .main .panel {
+        position: static;
+        display: none;
+        width: auto;
+        padding: 2px 0 12px;
+    }
+    .sheet {
+        padding: 4px 0 6px;
+    }
+    .item.open .panel {
+        display: block;
+    }
+    .race input {
+        font-size: 16px;
+    } /* smaller would make phones zoom in */
+}
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
 }

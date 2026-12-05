@@ -1,156 +1,231 @@
-import Image from "next/image";
-import RecentlyListenedCard from "@/components/RecentlyListenedCard";
-// import SpotifyCard from "@/components/SpotifyCard";
-import MonkeyTypeStatsCard from "@/components/MonkeyTypeStatsCard";
-import { TypingScore } from "@/types";
+import { preload } from "react-dom";
+import SeaScripts from "@/components/SeaScripts";
+import Song from "@/components/Song";
+import { getMonkeytypeData } from "@/lib/api";
+import { BACKEND_URL } from "@/lib/config";
+import { SEA_SCRIPTS } from "@/lib/sea";
 
-async function getMonkeytypeData(): Promise<TypingScore> {
-    try {
-        const response = await fetch(
-            "https://personal-website-backend-7zk8.onrender.com/monkeytype",
-            {
-                next: { revalidate: 3600 },
-            }
-        );
-        if (!response.ok)
-            throw new Error(
-                `HTTP Error: ${response.status}: ${response.statusText}`
-            );
-        const data: TypingScore = await response.json();
-        return {
-            averagewpm: data.averagewpm,
-            bestwpm: data.bestwpm,
-        };
-    } catch (e) {
-        console.error(`Error occurred during monkeytype fetch: ${e}`);
-        return {
-            averagewpm: 0,
-            bestwpm: 0,
-        };
-    }
+const PROJECTS = [
+    {
+        name: "MC Instance Bot",
+        about: "Enabled a Discord bot to create and manage Minecraft instances.",
+        url: "https://github.com/rredwiz/alt-manager",
+    },
+    {
+        name: "Syllabuddy AI",
+        about: "Implemented a syllabus decoder to parse important details.",
+        url: "https://github.com/qZheng/syllabus-decoder",
+    },
+    {
+        name: "Desktop Timer App",
+        about: "An Electron desktop timer app made for myself and friends.",
+        url: "https://github.com/rredwiz/timer-app",
+    },
+] as const;
+
+/** A link that opens in a new tab. */
+function Out({ href, children }: { href: string; children: React.ReactNode }) {
+    return (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+            {children}
+        </a>
+    );
 }
 
+/** One header and the section it opens (public/sea/ui.js does the opening). */
+function Section({
+    id,
+    title,
+    main = false,
+    children,
+}: {
+    id: string;
+    title: string;
+    main?: boolean;
+    children: React.ReactNode;
+}) {
+    const Heading = main ? "h1" : "h2";
+    return (
+        <div className={main ? "item main" : "item"} data-id={id}>
+            <Heading>
+                <button
+                    type="button"
+                    className="head"
+                    aria-expanded="false"
+                    aria-controls={`p-${id}`}
+                >
+                    {title}
+                </button>
+            </Heading>
+            <div className="panel" id={`p-${id}`}>
+                <div className="sheet">{children}</div>
+            </div>
+        </div>
+    );
+}
+
+// Everything here is written once, on the server. The scripts in public/sea then
+// move things about (classes, positions, the race), so nothing on this page may be
+// re-rendered by React apart from the inside of <Song>.
 export default async function Home() {
-    const monkeytype = await getMonkeytypeData();
+    const typing = await getMonkeytypeData();
+    for (const script of SEA_SCRIPTS) preload(script, { as: "script" });
 
     return (
-        <main>
-            <div className="flex justify-center items-center min-h-screen min-w-screen">
-                <div className="flex m-8 mt-20 mb-20 md:mt-0 md:mb-8 flex-col md:grid md:grid-cols-3 gap-4 w-3xl">
-                    <div className="flex gap-4 sm:gap-0 md:block p-4 col-span-1 bg-black/25 h-auto rounded-xl shadow-md border border-gray-500/25">
-                        <div className="flex flex-col md:flex-row md:justify-around gap-2 items-center justify-center">
-                            <Image
-                                src="/pixierou.png"
-                                className="mb-2 md:w-20"
-                                width={153}
-                                height={153}
-                                alt="minecraft character image"
-                            />
-                            <div className="flex justify-center md:justify-start items-center gap-4">
-                                <a
-                                    href="https://github.com/rredwiz"
-                                    target="_blank"
-                                >
-                                    <Image
-                                        src="/github-icon.svg"
-                                        className="w-6 hover:scale-110 transition-all duration-300"
-                                        width={24}
-                                        height={24}
-                                        alt="github icon"
-                                    />
-                                </a>
-                                <a
-                                    href="https://www.linkedin.com/in/andrew-dutka-65368135a/"
-                                    target="_blank"
-                                >
-                                    <Image
-                                        src="/linkedin-icon.svg"
-                                        className="w-6 hover:scale-110 transition-all duration-300"
-                                        width={24}
-                                        height={24}
-                                        alt="linkedin icon"
-                                    />
-                                </a>
-                                <a
-                                    href="/Andrew-Dutka-Resume.pdf"
-                                    target="_blank"
-                                >
-                                    <Image
-                                        src="/document.svg"
-                                        className="w-6 hover:scale-110 transition-all duration-300 mr-1"
-                                        width={24}
-                                        height={24}
-                                        alt="resume icon"
-                                    />
-                                </a>
+        <>
+            <canvas
+                className="sea"
+                role="img"
+                aria-label="Pixel art: a shark's fin cutting across a wide sea, its shadow under the surface"
+            />
+            <button type="button" className="theme" />
+
+            <nav className="heads" aria-label="Sections">
+                <Section id="site" title="Andrew's site" main>
+                    <p>
+                        CS Student &amp; Developer
+                        <br />
+                        Nova Scotia, Canada
+                    </p>
+                    <p className="links">
+                        <Out href="https://github.com/rredwiz">GitHub</Out>
+                        <Out href="https://www.linkedin.com/in/andrew-dutka-65368135a/">
+                            LinkedIn
+                        </Out>
+                        <Out href="/Andrew-Dutka-Resume.pdf">Resume</Out>
+                    </p>
+                </Section>
+
+                <Section id="about" title="About me">
+                    <p>
+                        I&apos;m a junior Computer Science student and software
+                        developer. At the moment, I&apos;m interning at{" "}
+                        <Out href="https://www.purolator.com/en/digitallab">
+                            Purolator Digital Lab
+                        </Out>{" "}
+                        and hobby building/scrolling ai twitter in my free time.
+                    </p>
+                    <ol className="history">
+                        <li>
+                            <div>
+                                Started CS at{" "}
+                                <Out href="https://www.dal.ca/faculty/computerscience.html">
+                                    Dal
+                                </Out>
                             </div>
-                        </div>
-                        <div className="pointer-events-none md:block flex flex-col justify-center md:m-0 m-auto">
-                            <h1 className="text-white md:text-2xl sm:text-5xl text-4xl">
-                                Hey, I'm{" "}
-                                <span className="md:font-semibold font-bold">
-                                    Andrew
-                                </span>
-                                .
-                            </h1>
-                            <p className="md:text-sm text-lg text-gray-400 md:mt-0 mt-2">
-                                CS Student & Developer
-                            </p>
-                            <div className="flex mt-2 gap-1 justify-start items-center">
-                                <Image
-                                    src="/location-icon.svg"
-                                    className="w-4"
-                                    width={16}
-                                    height={16}
-                                    alt="location pin icon"
-                                />
-                                <p className="md:text-xs text-sm text-gray-400">
-                                    Nova Scotia, Canada
-                                </p>
+                            <time dateTime="2024">2024</time>
+                        </li>
+                        <li>
+                            <div>
+                                Interned at{" "}
+                                <Out href="https://www.purolator.com/en/digitallab">
+                                    Purolator
+                                </Out>{" "}
+                                (8 months)
                             </div>
-                        </div>
-                    </div>
-                    <div className="p-4 col-span-2 bg-black/25 h-auto rounded-xl shadow-md border border-gray-500/25">
-                        <p className="text-xs text-white font-mono">
-                            <a
-                                href="https://github.com/rredwiz"
-                                target="_blank"
-                            >
-                                andrew<span className="text-gray-400">/</span>
-                                README
-                                <span className="text-gray-400">.md</span>
-                            </a>
+                            <time dateTime="2026">2026</time>
+                        </li>
+                    </ol>
+                </Section>
+
+                <Section id="projects" title="Projects">
+                    <ul>
+                        {PROJECTS.map((project) => (
+                            <li key={project.url}>
+                                <Out href={project.url}>{project.name}</Out>
+                                <span>{project.about}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </Section>
+
+                <Section id="setup" title="Setup">
+                    <dl className="rows">
+                        <dt>Editor</dt>
+                        <dd>Neovim where Claude isn&apos;t</dd>
+                        <dt>os</dt>
+                        <dd>nixos</dd>
+                        <dt>Chair</dt>
+                        <dd>Regrettable</dd>
+                    </dl>
+                </Section>
+
+                <Section id="cool" title="Cool stuff">
+                    <Song />
+                    <div className="typing">
+                        <p>
+                            <span className="label">Monkeytype</span>
+                            {typing ? (
+                                <>
+                                    <span className="best">
+                                        {typing.bestwpm}
+                                    </span>{" "}
+                                    wpm <span className="soft">best</span>
+                                </>
+                            ) : (
+                                <span className="soft">unavailable</span>
+                            )}
                         </p>
-                        <div className="mt-2">
-                            <h3 className="text-white font-semibold text-2xl border-b-1 border-gray-600 inline">
-                                About Me
-                            </h3>
-                        </div>
-                        <div className="mt-2">
-                            <p className="text-white text-md">
-                                I'm a currently-enrolled rising junior Computer
-                                Science student and software developer. At the
-                                moment, I'm interning at{" "}
-                                <a
-                                    href="https://www.purolator.com/en/digitallab"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-gray-300 border-b border-gray-300/70 transition-colors duration-200 ease-in-out hover:text-white hover:border-white"
-                                >
-                                    Purolator Digital Lab
-                                </a>{" "}
-                                and hobby building full-stack projects in my free time.
-                            </p>
-                        </div>
+                        <button type="button" className="word go">
+                            Race me
+                        </button>
                     </div>
-                    <RecentlyListenedCard />
-                    {/* <SpotifyCard /> */}
-                    <MonkeyTypeStatsCard
-                        bestwpm={monkeytype.bestwpm}
-                        averagewpm={monkeytype.averagewpm}
-                    />
+                    <div className="race" hidden>
+                        <p className="line" />
+                        <input
+                            type="text"
+                            autoComplete="off"
+                            autoCorrect="off"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                            aria-label="Type the line to race me"
+                        />
+                        <p className="score soft" role="status" />
+                    </div>
+                    <p>This site owner is extremely cool.</p>
+                </Section>
+            </nav>
+
+            {/* only offered to someone who has stayed a while (public/sea/bottle.js) */}
+            <button
+                type="button"
+                className="bottle"
+                aria-label="A message in a bottle: leave a note"
+                hidden
+            />
+            <form
+                className="note"
+                aria-label="Leave a message"
+                autoComplete="off"
+                data-api={BACKEND_URL}
+            >
+                <label htmlFor="words">Leave me a message</label>
+                <textarea
+                    id="words"
+                    maxLength={280}
+                    placeholder="Say hi"
+                    required
+                />
+                {/* people never see this; a form-filling robot types into it */}
+                <input
+                    className="web"
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                />
+                <div className="row">
+                    <button type="submit">Put it in the bottle</button>
+                    <button type="button" className="shut">
+                        Not now
+                    </button>
                 </div>
-            </div>
-        </main>
+                <p className="status" role="status" />
+            </form>
+            <p className="thanks" role="status" />
+
+            <SeaScripts />
+        </>
     );
 }

@@ -1,15 +1,32 @@
 import type { NextConfig } from "next";
 
+/** Sent with every response. Vercel already adds Strict-Transport-Security. */
+const SECURITY_HEADERS = [
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    // Nobody should be able to frame the site (clickjacking).
+    { key: "X-Frame-Options", value: "DENY" },
+    { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+    {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=()",
+    },
+];
+
 const nextConfig: NextConfig = {
-    images: {
-        remotePatterns: [
+    poweredByHeader: false,
+    async headers() {
+        return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    },
+    async redirects() {
+        return [
+            // projects were a page of their own; now they are a section
             {
-                protocol: "https",
-                hostname: "lastfm.freetls.fastly.net",
-                port: "",
-                pathname: "/i/u/**",
+                source: "/projects",
+                destination: "/?open=projects",
+                permanent: false,
             },
-        ],
+        ];
     },
 };
 
